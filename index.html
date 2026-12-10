@@ -1,0 +1,2507 @@
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruota delle Sfide — Normale, Classificata &amp; Reels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      background-color: #07070b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.16), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.10), transparent 50%);
+    }
+    .glass-panel {
+      background: rgba(17, 17, 25, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .glass-subpanel {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wheel-pointer {
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #f43f5e;
+      filter: drop-shadow(0 6px 12px rgba(244, 63, 94, 0.55));
+      margin: 0 auto -8px auto;
+      position: relative;
+      z-index: 15;
+    }
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop {
+      animation: popIn 0.28s ease-out forwards;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-zinc-100 pb-24">
+  <div class="ambient-glow"></div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toastBanner"
+    class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-2xl glass-panel px-4 py-3 text-xs font-semibold text-white border border-white/15 shadow-2xl items-center gap-2.5 animate-pop"
+  >
+    <span id="toastIcon" class="text-base">✨</span>
+    <span id="toastText">Notifica</span>
+  </div>
+
+  <!-- Modale Accesso Riservato Developer -->
+  <div
+    id="devAuthModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-md rounded-3xl glass-panel p-6 border border-violet-400/25 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <span class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-violet-300">
+          <span>🛡️</span> Accesso Riservato Developer
+        </span>
+        <button
+          id="btnCloseDevModal"
+          type="button"
+          class="text-zinc-400 hover:text-white text-sm font-bold px-2 py-1 rounded-lg cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="text-xs text-zinc-300 leading-relaxed mb-4">
+        Questa area è riservata al proprietario dell'app. Inserisci la chiave Developer segreta per sbloccare i controlli di verifica e ispezione.
+      </p>
+      <form id="devAuthForm" class="space-y-3">
+        <input
+          id="devKeyInput"
+          type="password"
+          placeholder="Inserisci chiave Developer..."
+          class="w-full rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-violet-400"
+        />
+        <p id="devAuthError" class="hidden text-xs font-semibold text-rose-400">
+          Chiave non valida. L'accesso Developer resta bloccato.
+        </p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button
+            id="btnCancelDevAuth"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs font-bold glass-subpanel text-zinc-300 hover:bg-white/10 cursor-pointer"
+          >
+            Annulla
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:opacity-95 cursor-pointer"
+          >
+            Sblocca Modalità Dev
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenitore Principale -->
+  <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+    <!-- Top Header -->
+    <header class="rounded-3xl glass-panel p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 via-fuchsia-500 to-violet-600 flex items-center justify-center text-2xl shadow-lg shadow-fuchsia-600/25 shrink-0">
+          🎡
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white">Ruota delle Sfide</h1>
+            <span id="headerModeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              NORMALE • GRATIS
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400 mt-0.5">
+            Sfide reali con ruota, bacheca foto/video, Reels e classifica punti attiva solo in modalità Classificata.
+          </p>
+        </div>
+      </div>
+
+      <!-- Riepilogo Punti / Rank / Accesso Dev Riservato -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="rounded-2xl glass-subpanel px-3.5 py-2 flex items-center gap-2.5">
+          <span class="text-base">🏆</span>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">Punti Classificata</div>
+            <div id="headerPointsValue" class="text-sm font-black text-amber-300">0 PT</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl glass-subpanel px-3.5 py-2 flex items-center gap-2.5">
+          <span class="text-base">🎖️</span>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">Grado Attuale</div>
+            <div id="headerRankLabel" class="text-xs font-extrabold text-violet-300">Esordiente</div>
+          </div>
+        </div>
+
+        <button
+          id="btnDevAccess"
+          type="button"
+          class="rounded-2xl glass-subpanel hover:bg-white/10 px-3.5 py-2.5 text-xs font-extrabold text-zinc-300 border border-white/10 transition cursor-pointer flex items-center gap-1.5"
+          title="Accesso riservato al creatore dell'app"
+        >
+          <span id="devStatusIcon">🔒</span>
+          <span id="devStatusLabel">Dev Riservato</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SEZIONE 1: SFIDE (Ruota + Cronologia + Bacheca) -->
+    <main id="sectionChallenges" class="space-y-5">
+      <!-- Guida Rapida in 3 Passaggi -->
+      <section class="rounded-3xl glass-panel p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <span>🧭</span> Come funziona la sfida in 3 passaggi
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              I punti esistono <strong class="text-amber-300">solo nella Classificata</strong>. Più è bassa la probabilità (fino a <strong class="text-fuchsia-300">1%</strong> e <strong class="text-rose-400">0,01%</strong>), più la sfida è difficile e ricca di punti.
+            </p>
+          </div>
+          <button
+            id="btnJumpToComposer"
+            type="button"
+            class="self-start md:self-auto px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white/10 hover:bg-white/15 text-white border border-white/15 transition cursor-pointer shrink-0"
+          >
+            📸 Carica Foto / Video Prova
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-2xl glass-subpanel p-3.5">
+            <div class="text-xs font-extrabold text-pink-300">1. Scegli Normale o Classificata</div>
+            <p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+              Entrambe si dividono in <strong>Gratis</strong> e <strong>Con Spesa</strong> (fino a 1000€). Nella <strong>Classificata</strong> più spendi e più alzi la difficoltà, più punti guadagni.
+            </p>
+          </div>
+          <div class="rounded-2xl glass-subpanel p-3.5">
+            <div class="text-xs font-extrabold text-violet-300">2. Gira la Ruota</div>
+            <p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+              Estrai una sfida concreta con regole anti-furbetti e, se hai scelto <strong>Con Spesa</strong>, con l'indicazione esatta su cosa spendere i soldi.
+            </p>
+          </div>
+          <div class="rounded-2xl glass-subpanel p-3.5">
+            <div class="text-xs font-extrabold text-emerald-300">3. Pubblica o Verifica</div>
+            <p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+              Carica la tua prova su foto o video (o verifica in Classificata) per assegnare i punti e aggiungere il video al tuo storico online.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layout a 3 Colonne: Cronologia (Sinistra) | Ruota e Sfida (Centro) | Bacheca Community (Destra) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Colonna Sinistra: Cronologia Estrazioni -->
+        <aside class="lg:col-span-3 rounded-3xl glass-panel p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span>🕘</span> Cronologia Ruota
+            </h2>
+            <button
+              id="btnClearHistory"
+              type="button"
+              class="text-[11px] font-bold text-zinc-400 hover:text-rose-300 transition cursor-pointer"
+            >
+              Svuota
+            </button>
+          </div>
+          <div id="wheelHistoryList" class="space-y-2.5 max-h-[540px] overflow-y-auto no-scrollbar pr-0.5">
+            <p class="text-xs text-zinc-500">Nessuna sfida estratta finora.</p>
+          </div>
+        </aside>
+
+        <!-- Colonna Centrale: Configurazione + Ruota Canvas + Card Sfida Estratta -->
+        <section class="lg:col-span-5 space-y-5">
+          <div class="rounded-3xl glass-panel p-4 sm:p-5 space-y-4">
+            <!-- Selezione Principale: Normale vs Classificata -->
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-2">
+                Modalità Principale
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  id="btnWheelNormal"
+                  type="button"
+                  class="py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-lg shadow-pink-600/20 transition cursor-pointer"
+                >
+                  🎲 Normale (No Punti)
+                </button>
+                <button
+                  id="btnWheelRanked"
+                  type="button"
+                  class="py-2.5 px-3 rounded-2xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer"
+                >
+                  🏆 Classificata (Con Punti)
+                </button>
+              </div>
+            </div>
+
+            <!-- Sotto-scelta: Gratis vs Con Spesa -->
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-2">
+                Tipo di Sfida (Gratis o Con Spesa)
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  id="btnModeFree"
+                  type="button"
+                  class="py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition cursor-pointer"
+                >
+                  🆓 Gratis
+                </button>
+                <button
+                  id="btnModePaid"
+                  type="button"
+                  class="py-2 px-3 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer"
+                >
+                  💶 Con Spesa
+                </button>
+              </div>
+            </div>
+
+            <!-- Fasce di Spesa (visibili quando è attiva Con Spesa) -->
+            <div id="spendTierContainer" class="hidden space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                  Fascia di Spesa (fino a 1000€)
+                </label>
+                <span id="spendTierNote" class="text-[11px] text-zinc-400">Più spendi in Classificata, più punti prendi</span>
+              </div>
+              <div id="spendTierButtons" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+            </div>
+
+            <!-- Difficoltà (con punti visibili solo in Classificata) -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                  Difficoltà Base
+                </label>
+                <span id="difficultyRuleHint" class="text-[11px] text-zinc-400">Nessun punto in modalità Normale</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  data-diff="easy"
+                  class="diff-btn py-2 px-2.5 rounded-xl text-xs font-extrabold bg-white/15 text-white border border-white/25 transition cursor-pointer"
+                >
+                  <div id="diffLabelEasy">Facile</div>
+                </button>
+                <button
+                  type="button"
+                  data-diff="medium"
+                  class="diff-btn py-2 px-2.5 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer"
+                >
+                  <div id="diffLabelMedium">Media</div>
+                </button>
+                <button
+                  type="button"
+                  data-diff="hard"
+                  class="diff-btn py-2 px-2.5 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer"
+                >
+                  <div id="diffLabelHard">Difficile</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Avviso Drop Ultra-Rari 1% e 0.01% -->
+            <div class="rounded-2xl bg-gradient-to-r from-violet-950/60 via-fuchsia-950/50 to-rose-950/60 border border-fuchsia-400/25 p-3">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span class="text-fuchsia-200">⚡ Drop Rari Attivi</span>
+                <span class="text-[11px] text-amber-300">1% Raro • 0,01% Mitico</span>
+              </div>
+              <p class="text-[11px] text-zinc-300 mt-1 leading-relaxed">
+                Ogni giro include una probabilità dell'<strong class="text-fuchsia-300">1%</strong> e una dello <strong class="text-rose-400">0,01%</strong> per sfide estreme: più bassa è la probabilità, più la prova è dura (e più punti vale in Classificata).
+              </p>
+            </div>
+
+            <!-- Ruota Visuale -->
+            <div class="pt-1">
+              <div class="wheel-pointer"></div>
+              <div class="relative flex items-center justify-center my-1">
+                <canvas
+                  id="wheelCanvas"
+                  class="w-full max-w-[320px] aspect-square rounded-full shadow-2xl border-4 border-white/15"
+                ></canvas>
+              </div>
+            </div>
+
+            <!-- Pulsante Gira Ruota -->
+            <button
+              id="btnSpinWheel"
+              type="button"
+              class="w-full py-3.5 px-5 rounded-2xl text-sm font-black uppercase tracking-wider bg-gradient-to-r from-rose-500 via-fuchsia-600 to-violet-600 hover:opacity-95 text-white shadow-xl shadow-fuchsia-600/30 transition transform active:scale-[0.99] cursor-pointer"
+            >
+              🎡 Gira la Ruota
+            </button>
+            <p id="rankedCooldownHint" class="hidden text-center text-[11px] font-bold text-amber-300 mt-1.5"></p>
+          </div>
+
+          <!-- Scheda Sfida Estratta -->
+          <div id="challengeResultCard" class="rounded-3xl glass-panel p-4 sm:p-5 border border-white/15 animate-pop">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span id="resultRarityBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/30">
+                Standard • Facile
+              </span>
+              <span id="resultPointsBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-zinc-800 text-zinc-300">
+                Modalità Normale: 0 PT
+              </span>
+            </div>
+
+            <h3 id="resultTitle" class="text-base sm:text-lg font-black text-white leading-snug">
+              Gira la ruota per estrarre una sfida
+            </h3>
+
+            <p id="resultDescription" class="text-xs sm:text-sm text-zinc-300 mt-2 leading-relaxed">
+              Qui comparirà la spiegazione dettagliata di cosa fare senza scorciatoie.
+            </p>
+
+            <!-- Box Specifico Su Cosa Spendere i Soldi -->
+            <div id="resultSpendBox" class="hidden mt-3 rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                💶 In cosa devi spendere i soldi
+              </div>
+              <p id="resultSpendTarget" class="text-xs font-semibold text-amber-100 mt-1 leading-relaxed"></p>
+            </div>
+
+            <!-- Regola Anti-Furbetti / Prova Richiesta -->
+            <div class="mt-3 rounded-2xl glass-subpanel p-3">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">
+                🛡️ Regola anti-furbetti &amp; prova richiesta
+              </div>
+              <p id="resultAntiCheat" class="text-xs text-zinc-300 mt-1 leading-relaxed">
+                Mostra chiaramente l'azione dall'inizio alla fine senza tagli o simulazioni.
+              </p>
+            </div>
+
+            <!-- Azioni sulla Sfida -->
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                id="btnCopyChallenge"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold glass-subpanel hover:bg-white/10 text-white transition cursor-pointer"
+              >
+                📋 Copia per WhatsApp
+              </button>
+              <button
+                id="btnUseChallengeInPost"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white/10 hover:bg-white/15 text-pink-200 border border-pink-400/30 transition cursor-pointer"
+              >
+                ✍️ Usa nella Bacheca
+              </button>
+              <button
+                id="btnVerifyRankedChallenge"
+                type="button"
+                class="hidden px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-zinc-950 hover:opacity-95 transition cursor-pointer"
+              >
+                ✅ Completa e Riscatta Punti
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Colonna Destra: Pubblica Prova + Bacheca Community -->
+        <section id="postComposerAnchor" class="lg:col-span-4 space-y-5">
+          <!-- Form Pubblicazione Foto / Video -->
+          <div class="rounded-3xl glass-panel p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📸</span> Pubblica Foto o Video Prova
+              </h2>
+              <span id="composerVisibilityTag" class="text-[11px] font-bold text-emerald-300">
+                🌐 Storico Online
+              </span>
+            </div>
+
+            <form id="newPostForm" class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">
+                  Profilo (automatico dal tuo account)
+                </label>
+                <input
+                  id="postAuthorInput"
+                  type="text"
+                  readonly
+                  value="@tu_player"
+                  class="w-full rounded-xl bg-black/45 border border-white/10 px-3 py-2 text-xs font-bold text-violet-300 opacity-85 cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">
+                  Sfida completata
+                </label>
+                <input
+                  id="postChallengeTitle"
+                  type="text"
+                  placeholder="Es. Offri un caffè a uno sconosciuto..."
+                  class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-fuchsia-400"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">
+                  Racconto / Dettagli della sfida
+                </label>
+                <textarea
+                  id="postCommentInput"
+                  rows="2"
+                  placeholder="Com'è andata? Spiega cosa hai fatto e cosa hai speso..."
+                  class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-fuchsia-400"
+                ></textarea>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">
+                  Allega Foto o Video (va anche nel tuo storico video)
+                </label>
+                <input
+                  id="postMediaFile"
+                  type="file"
+                  accept="image/*,video/*"
+                  class="block w-full text-[11px] text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-fuchsia-600 file:text-white hover:file:bg-fuchsia-500 cursor-pointer"
+                />
+              </div>
+
+              <div id="mediaPreviewBox" class="hidden rounded-2xl glass-subpanel p-2.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span id="mediaPreviewName" class="text-zinc-300 font-semibold truncate"></span>
+                  <button
+                    id="btnClearMedia"
+                    type="button"
+                    class="text-rose-400 hover:text-rose-300 font-bold cursor-pointer ml-2"
+                  >
+                    Rimuovi
+                  </button>
+                </div>
+                <img id="mediaPreviewImg" class="hidden w-full max-h-48 object-cover rounded-xl" alt="Anteprima foto" />
+                <video id="mediaPreviewVideo" controls class="hidden w-full max-h-48 rounded-xl bg-black"></video>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white transition cursor-pointer"
+              >
+                Pubblica nella Bacheca &amp; Storico
+              </button>
+            </form>
+          </div>
+
+          <!-- Bacheca Post -->
+          <div class="rounded-3xl glass-panel p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span>🔥</span> Bacheca Prove
+              </h2>
+              <span id="boardPostsCount" class="text-[11px] font-bold text-zinc-400">0 post</span>
+            </div>
+            <div id="postsFeedContainer" class="space-y-3.5 max-h-[780px] overflow-y-auto no-scrollbar pr-0.5"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- SEZIONE 2: REEL (Solo "Tutti i Reels") -->
+    <section id="sectionReels" class="hidden space-y-4">
+      <div class="rounded-3xl glass-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+            <span>🎬</span> Tutti i Reels
+          </h2>
+          <p class="text-xs text-zinc-400 mt-0.5">
+            Tutti i video delle sfide pubblicati nella community e nei profili pubblici in un unico feed verticale.
+          </p>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-400/30 self-start sm:self-auto">
+          ▶ Tutti i Reels
+        </span>
+      </div>
+
+      <div id="allReelsFeed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- SEZIONE 3: PROFILO & STORICO -->
+    <section id="sectionProfile" class="hidden space-y-5">
+      <div class="rounded-3xl glass-panel p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img
+              id="profileAvatarImg"
+              src="https://placehold.co/120x120/1e1b4b/f472b6?text=TU"
+              alt="Avatar profilo"
+              class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-fuchsia-400/40 shrink-0"
+            />
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="profileDisplayName" class="text-lg sm:text-xl font-black text-white">@tu_player</h2>
+                <span id="profileRankBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-violet-500/20 text-violet-200 border border-violet-400/30">
+                  Esordiente
+                </span>
+              </div>
+              <p id="profileBioText" class="text-xs sm:text-sm text-zinc-300 mt-1 max-w-xl">
+                Accetto sfide street, anti-ansia e di spesa. Ogni video racconta la verità.
+              </p>
+              <div class="flex flex-wrap items-center gap-4 mt-2.5 text-xs font-bold text-zinc-300">
+                <span><strong id="profilePostsCount" class="text-white">0</strong> post</span>
+                <span><strong id="profileFollowersCount" class="text-white">128</strong> follower</span>
+                <span><strong id="profileFollowingCount" class="text-white">84</strong> seguiti</span>
+                <span><strong id="profilePointsCount" class="text-amber-300">0 PT</strong> classificata</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="btnTogglePrivateAccount"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-bold glass-subpanel hover:bg-white/10 text-emerald-300 border border-emerald-400/30 transition cursor-pointer"
+            >
+              🌐 Account Pubblico (Visibile online)
+            </button>
+            <button
+              id="btnEditProfileToggle"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-bold glass-subpanel hover:bg-white/10 text-zinc-200 transition cursor-pointer"
+            >
+              ✏️ Modifica Profilo
+            </button>
+          </div>
+        </div>
+
+        <!-- Form Modifica Profilo -->
+        <div id="editProfileForm" class="hidden mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nome / @handle profilo</label>
+            <input
+              id="profileNameInput"
+              type="text"
+              class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-zinc-400 mb-1">Bio</label>
+            <input
+              id="profileBioInput"
+              type="text"
+              class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400"
+            />
+          </div>
+          <div class="sm:col-span-2 flex justify-end gap-2">
+            <button
+              id="btnCancelEditProfile"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold glass-subpanel text-zinc-300 cursor-pointer"
+            >
+              Annulla
+            </button>
+            <button
+              id="btnSaveProfile"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white cursor-pointer"
+            >
+              Salva Profilo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Storico Video del Profilo -->
+      <div class="rounded-3xl glass-panel p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+            <span>🎞️</span> Storico Video del Profilo
+          </h3>
+          <span class="text-xs text-zinc-400">Visibile online se l'account è Pubblico</span>
+        </div>
+        <div id="profileVideosHistory" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 4: CERCA PROFILI E SFIDE -->
+    <section id="sectionSearch" class="hidden space-y-4">
+      <div class="rounded-3xl glass-panel p-4 sm:p-5">
+        <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2 mb-2">
+          <span>🔎</span> Cerca Profili Pubblici &amp; Sfide
+        </h2>
+        <input
+          id="globalSearchInput"
+          type="search"
+          placeholder="Cerca @player, sfida, spesa o categoria..."
+          class="w-full rounded-2xl bg-black/50 border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-fuchsia-400"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-3xl glass-panel p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-white">Profili Online Pubblici</h3>
+          <div id="searchProfilesResults" class="space-y-2.5"></div>
+        </div>
+        <div class="rounded-3xl glass-panel p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-white">Prove &amp; Sfide Pubblicate</h3>
+          <div id="searchChallengesResults" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Barra Navigazione Inferiore -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-white/10 px-2 py-2">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5">
+      <button
+        type="button"
+        data-tab="home"
+        class="bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-extrabold bg-white/15 text-white flex flex-col items-center gap-0.5 cursor-pointer"
+      >
+        <span>🎡</span>
+        <span>Sfide</span>
+      </button>
+      <button
+        type="button"
+        data-tab="reels"
+        class="bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-bold text-zinc-400 hover:text-white flex flex-col items-center gap-0.5 cursor-pointer"
+      >
+        <span>🎬</span>
+        <span>Reel</span>
+      </button>
+      <button
+        type="button"
+        data-tab="profile"
+        class="bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-bold text-zinc-400 hover:text-white flex flex-col items-center gap-0.5 cursor-pointer"
+      >
+        <span>👤</span>
+        <span>Profilo</span>
+      </button>
+      <button
+        type="button"
+        data-tab="search"
+        class="bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-bold text-zinc-400 hover:text-white flex flex-col items-center gap-0.5 cursor-pointer"
+      >
+        <span>🔎</span>
+        <span>Cerca</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Bridge Cloud Condiviso Online -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+    const initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
+
+    let db = null;
+    let auth = null;
+    let currentUserId = null;
+
+    async function initCloudSync() {
+      if (!firebaseConfig) return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (initialAuthToken) {
+          await signInWithCustomToken(auth, initialAuthToken);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUserId = auth.currentUser?.uid || null;
+        if (!currentUserId) return;
+
+        const postsCol = collection(db, "artifacts", appId, "public", "data", "posts");
+        onSnapshot(
+          postsCol,
+          (snap) => {
+            const remotePosts = [];
+            snap.forEach((d) => {
+              const data = d.data();
+              if (data && data.id) remotePosts.push(data);
+            });
+            if (remotePosts.length > 0 && typeof postsData !== "undefined") {
+              remotePosts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              postsData = remotePosts;
+              saveJson(STORAGE_KEYS.POSTS, postsData);
+              renderAllViews();
+            }
+          },
+          (err) => console.warn("Errore listener post:", err)
+        );
+
+        const publicProfilesCol = collection(db, "artifacts", appId, "public", "data", "profiles");
+        onSnapshot(
+          publicProfilesCol,
+          (snap) => {
+            const remoteProfiles = [];
+            snap.forEach((d) => {
+              const data = d.data();
+              if (data && data.handle) remoteProfiles.push(data);
+            });
+            window.__ONLINE_PROFILES__ = remoteProfiles;
+            if (typeof renderSearchSection === "function") {
+              renderSearchSection();
+            }
+          },
+          (err) => console.warn("Errore listener profili:", err)
+        );
+
+        const myProfileDoc = doc(db, "artifacts", appId, "users", currentUserId, "profile", "main");
+        const existingSnap = await getDoc(myProfileDoc);
+        if (existingSnap.exists() && typeof profileData !== "undefined") {
+          profileData = Object.assign({}, profileData, existingSnap.data());
+          saveJson(STORAGE_KEYS.PROFILE, profileData);
+          syncAuthorInputWithProfile();
+          renderProfileSection();
+          renderSearchSection();
+        }
+        await syncProfileToCloud();
+      } catch (err) {
+        console.warn("Sincronizzazione cloud non attiva:", err);
+      }
+    }
+
+    async function syncPostToCloud(post) {
+      if (!db || !currentUserId || !post?.id) return;
+      try {
+        const postRef = doc(db, "artifacts", appId, "public", "data", "posts", post.id);
+        await setDoc(postRef, post);
+      } catch (err) {
+        console.warn("Errore salvataggio post online:", err);
+      }
+    }
+
+    async function syncProfileToCloud() {
+      if (!db || !currentUserId || typeof profileData === "undefined") return;
+      try {
+        const myProfileDoc = doc(db, "artifacts", appId, "users", currentUserId, "profile", "main");
+        await setDoc(myProfileDoc, profileData);
+
+        const pubProfileDoc = doc(db, "artifacts", appId, "public", "data", "profiles", currentUserId);
+        await setDoc(pubProfileDoc, {
+          uid: currentUserId,
+          handle: profileData.handle,
+          name: profileData.handle,
+          bio: profileData.isPrivate
+            ? "Account privato • Storico nascosto agli altri utenti."
+            : (profileData.bio || ""),
+          avatar: profileData.avatar,
+          points: typeof appState !== "undefined" ? (appState.points || 0) : 0,
+          followers: profileData.followers ?? 128,
+          isPrivate: Boolean(profileData.isPrivate),
+          updatedAt: Date.now(),
+        });
+      } catch (err) {
+        console.warn("Errore sincronizzazione profilo:", err);
+      }
+    }
+
+    window.__CLOUD_BRIDGE__ = {
+      initCloudSync,
+      syncPostToCloud,
+      syncProfileToCloud,
+    };
+  </script>
+
+  <!-- Logica Applicazione Completa -->
+  <script>
+    // Chiave riservata per sbloccare la Modalità Developer
+    const DEV_ACCESS_KEY = "Clod2008";
+
+    const STORAGE_KEYS = {
+      STATE: "ruota_sfide_state_v4",
+      POSTS: "ruota_sfide_posts_v4",
+      PROFILE: "ruota_sfide_profile_v4",
+    };
+
+    const SPEND_TIERS = [
+      { id: "tier_1_3", label: "1€–3€", mult: 1.0, sampleTarget: "Offri un caffè espresso o una bottiglietta d'acqua a uno sconosciuto in strada o in stazione, chiedendo il suo nome." },
+      { id: "tier_5_10", label: "5€–10€", mult: 1.3, sampleTarget: "Compra un dolce artigianale o un trancio di pizza da dividere con un amico o da offrire a una persona sola in pausa." },
+      { id: "tier_15_25", label: "15€–25€", mult: 1.6, sampleTarget: "Compra un mazzo di fiori o un piccolo regalo utile e consegnalo a un vicino o a un passante con una frase gentile filmata." },
+      { id: "tier_30_50", label: "30€–50€", mult: 2.0, sampleTarget: "Organizza una cena veloce o un aperitivo di gruppo offrendo il primo giro agli amici o a due sconosciuti al tavolo accanto." },
+      { id: "tier_100_250", label: "100€–250€", mult: 2.6, sampleTarget: "Prenota un'esperienza di gruppo (escape room, kart, parco avventura o serata ristorante) con amici rispettando il budget." },
+      { id: "tier_500_1000", label: "500€–1000€", mult: 3.5, sampleTarget: "Pianifica una mini-vacanza con amici (weekend fuori porta, alloggio o trasporti condivisi) documentando tutto senza sforare." },
+    ];
+
+    const BASE_DIFF_POINTS = {
+      easy: 120,
+      medium: 280,
+      hard: 520,
+    };
+
+    // Sfide normali e di spesa con indicazioni concrete e regole anti-furbetti
+    const CHALLENGE_BANK = {
+      free: {
+        easy: [
+          {
+            title: "Chiedi l'ora o una direzione a 5 sconosciuti in 3 minuti",
+            desc: "Avvicinati a 5 persone diverse in un luogo pubblico, presentati con un sorriso e chiedi l'ora esatta (senza guardare il telefono) o la strada per una stazione/piazza.",
+            antiCheat: "Riprendi in un unico video continuo o mostra i 5 incontri senza tagliare le risposte.",
+          },
+          {
+            title: "Fai un complimento sincero a 3 persone diverse",
+            desc: "Fai un complimento reale (su stile, energia o gentilezza) a 3 persone che non conosci, senza chiedere nulla in cambio e senza fare battute imbarazzanti.",
+            antiCheat: "Inquadra te stesso e la reazione/contesto in modo chiaro, senza recitare con amici.",
+          },
+          {
+            title: "Chiedi a 4 sconosciuti qual è il loro film o serie preferita",
+            desc: "Ferma 4 persone in un luogo pubblico, chiedi in 10 secondi qual è la loro serie o film preferito e perché lo consigliano.",
+            antiCheat: "Mostra 4 persone diverse con risposte reali e udibili senza tagli sospetti.",
+          },
+          {
+            title: "Fai un brindisi simbolico con l'acqua con 3 sconosciuti",
+            desc: "Avvicinati a 3 persone o gruppi in area picnic/lungomare/piazza e proponi un brindisi veloce con una bottiglia d'acqua augurando una buona giornata.",
+            antiCheat: "Riprendi i 3 momenti completi con persone reali.",
+          },
+        ],
+        medium: [
+          {
+            title: "Chiedi a 4 sconosciuti qual è il loro peggior imbarazzo",
+            desc: "Fermati in una zona pedonale o in un parco, spiega che stai facendo una raccolta di storie reali e chiedi a 4 persone qual è stata la figura più imbarazzante della loro vita.",
+            antiCheat: "Le 4 persone devono essere reali sconosciuti sul posto e le risposte devono essere udibili.",
+          },
+          {
+            title: "Resta 20 minuti su una panchina senza telefono",
+            desc: "Siediti su una panchina o in un luogo aperto tenendo il telefono spento o nello zaino per 20 minuti interi, osservando ciò che succede intorno e annotando 3 dettagli reali.",
+            antiCheat: "Mostra l'orario all'inizio e alla fine con una clip continua o foto timestampata del luogo.",
+          },
+          {
+            title: "Fai indovinare a 5 sconosciuti un oggetto o una parola in 30 secondi",
+            desc: "Scegli una parola o un oggetto comune e prova a farlo indovinare a 5 sconosciuti entro 30 secondi a testa senza usare parole vietate.",
+            antiCheat: "Mostra i tentativi reali con timer o orologio visibile.",
+          },
+          {
+            title: "Chiedi a 5 passanti qual è la cosa più coraggiosa che hanno fatto",
+            desc: "Chiedi a 5 persone sconosciute qual è stata la scelta più coraggiosa della loro vita e annota o riprendi la risposta.",
+            antiCheat: "5 persone diverse in clip chiare e senza recitazione.",
+          },
+        ],
+        hard: [
+          {
+            title: "Fai un discorso motivazionale di 60 secondi in piazza/parco",
+            desc: "Mettiti in un punto visibile e ben frequentato (con rispetto delle regole del luogo) e tieni un discorso di 60 secondi su coraggio e amicizia davanti a chi passa.",
+            antiCheat: "Video intero di 60 secondi senza tagli, con audio chiaro e persone reali di passaggio.",
+          },
+          {
+            title: "Chiedi a 6 sconosciuti di darti un consiglio di vita",
+            desc: "Chiedi a 6 persone di età o ambienti diversi qual è la regola più importante che hanno imparato crescendo e ringraziale sinceramente.",
+            antiCheat: "Mostra tutti e 6 i momenti in sequenza senza montaggi ingannevoli.",
+          },
+          {
+            title: "Fai una sfida di memoria con 5 sconosciuti in strada",
+            desc: "Chiedi a 5 persone di dirti il proprio nome, un numero e un colore, poi ripetili tutti in ordine perfetto senza sbagliare.",
+            antiCheat: "Video continuo che mostra il confronto reale con le 5 persone.",
+          },
+          {
+            title: "Chiedi a 5 sconosciuti di cantare o dire una frase di una canzone",
+            desc: "Chiedi a 5 sconosciuti di completare il ritornello o una frase famosa di una canzone italiana o internazionale.",
+            antiCheat: "Mostra 5 persone distinte senza tagli di montaggio.",
+          },
+        ],
+      },
+      paid: {
+        easy: [
+          {
+            title: "Offri da bere o un caffè a uno sconosciuto",
+            desc: "Chiedi a una persona sconosciuta se vuole prendere un caffè o una bevanda con te e pagala tu, scambiando due chiacchiere reali.",
+            spendTarget: "Da usare per offrire un caffè, un tè o una bevanda analcolica a uno sconosciuto (o a un amico se fuori fascia).",
+            antiCheat: "Mostra lo scontrino o il momento del pagamento e l'offerta reale, non solo un bicchiere vuoto.",
+          },
+          {
+            title: "Compra uno snack o un gelato e condividilo a metà",
+            desc: "Acquista un gelato confezionato, una merenda o uno snack e dividilo a metà con un amico o una persona che accetta.",
+            spendTarget: "Da spendere in uno snack, gelato o dolce da dividere realmente.",
+            antiCheat: "Mostra l'acquisto e la condivisione effettiva.",
+          },
+        ],
+        medium: [
+          {
+            title: "Regala un piccolo oggetto utile o un dolce a chi incontrerai",
+            desc: "Vai in negozio con il budget scelto, acquista qualcosa di concreto e consegnalo a una persona con un biglietto o un messaggio positivo.",
+            spendTarget: "Da spendere in un dolce, uno snack confezionato, un quaderno o un piccolo oggetto da regalare.",
+            antiCheat: "Mostra l'acquisto in cassa/scontrino e la consegna effettiva.",
+          },
+          {
+            title: "Offri una fetta di pizza o un panino a chi ha fame o a un amico",
+            desc: "Acquista una pizza al taglio o un panino e offrilo realmente, spiegando perché hai scelto proprio quella persona o quell'amico.",
+            spendTarget: "Da spendere in cibo da asporto (pizza, panino, focaccia) offerto davvero.",
+            antiCheat: "Mostra l'acquisto e la consegna effettiva senza finti passaggi.",
+          },
+        ],
+        hard: [
+          {
+            title: "Organizza un'uscita o una mini-vacanza condivisa",
+            desc: "Usa il budget della fascia per organizzare un'esperienza concreta (uscita con amici, attività o mini-vacanza nel weekend) rispettando il limite economico.",
+            spendTarget: "Da spendere in biglietti, attività di gruppo, cena condivisa o mini-vacanza con amici.",
+            antiCheat: "Mostra la conferma/ricevuta o il momento dell'esperienza reale con i partecipanti.",
+          },
+          {
+            title: "Prenota un'attività di gruppo o gita fuori porta con gli amici",
+            desc: "Pianifica e paga un'attività condivisa (escape room, bowling, kart, ingresso museo/parco o gita in giornata) con uno o più amici.",
+            spendTarget: "Da spendere in biglietti, prenotazioni o trasporti per un'attività/gita con amici.",
+            antiCheat: "Mostra prova dell'attività svolta e del gruppo coinvolto.",
+          },
+        ],
+      },
+    };
+
+    // Sfide ultra-rare (1% e 0,01%): più bassa è la probabilità, più dura è la sfida e più alti i punti in Classificata
+    const RARE_CHALLENGES = [
+      {
+        id: "rare_1pct",
+        probabilityLabel: "1%",
+        rarityName: "Raro Estremo (1%)",
+        difficultyLabel: "Estrema (1%)",
+        points: 1800,
+        title: "Chiedi a 10 sconosciuti di scrivere o dire il loro sogno più grande su camera",
+        desc: "In una zona affollata, raccogli 10 risposte sincere da persone che non conosci chiedendo quale sogno non hanno ancora realizzato e perché.",
+        spendTarget: "Non richiede spesa obbligatoria, ma puoi offrire acqua/dolci per ringraziare chi partecipa.",
+        antiCheat: "Devono esserci 10 persone distinte riprese in modo chiaro senza tagli di scena.",
+      },
+      {
+        id: "mythic_001pct",
+        probabilityLabel: "0,01%",
+        rarityName: "Mitico Impossibile (0,01%)",
+        difficultyLabel: "Impossibile (0,01%)",
+        points: 6500,
+        title: "Maratona di 24h senza social + sfida di gruppo o vacanza lampo documentata",
+        desc: "Completa 24 ore senza scrollare social/video brevi e porta a termine una prova ad alto impatto (come organizzare una mini-vacanza o un'impresa di gruppo con amici) mostrando prove continue.",
+        spendTarget: "Se in fascia Con Spesa, destina il budget a trasporti, alloggio o attività condivisa per il gruppo/vacanza.",
+        antiCheat: "Richiede prova temporale chiara (inizio, step intermedi, fine) e dimostrazione concreta dell'impresa: niente furbate.",
+      },
+    ];
+
+    const COMMUNITY_PROFILES = [
+      {
+        handle: "@elena_street",
+        name: "@elena_street",
+        bio: "Sfide sociali e domande scomode in centro città.",
+        avatar: "https://placehold.co/96x96/311042/f9a8d4?text=EL",
+        points: 1420,
+        followers: 412,
+        isPrivate: false,
+      },
+      {
+        handle: "@marco_budget",
+        name: "@marco_budget",
+        bio: "Dal caffè a 2€ alle uscite di gruppo con gli amici.",
+        avatar: "https://placehold.co/96x96/0f172a/67e8f9?text=MB",
+        points: 2350,
+        followers: 689,
+        isPrivate: false,
+      },
+    ];
+
+    const INITIAL_POSTS = [
+      {
+        id: "post-seed-1",
+        author: "@elena_street",
+        authorIsPrivate: false,
+        challengeTitle: "Chiedi l'ora o una direzione a 5 sconosciuti in 3 minuti",
+        comment: "Fatto in 2 minuti e 20 secondi in stazione! Tutti super gentili.",
+        mediaType: "none",
+        mediaUrl: "",
+        createdAt: Date.now() - 1000 * 60 * 35,
+        likes: 24,
+        likedByMe: false,
+        isRanked: true,
+        pointsAwarded: 150,
+        verificationStatus: "verified",
+        aiVerdict: "Prova coerente con la sfida.",
+        devVerdict: "Approvato",
+        votesLegit: 12,
+        votesFake: 1,
+        myVote: null,
+        comments: [
+          { author: "@marco_budget", text: "Velocissima! Ottimo inizio.", createdAt: Date.now() - 1000 * 60 * 20 },
+        ],
+      },
+    ];
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (err) {
+        console.warn("Errore lettura storage:", err);
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        console.warn("Errore salvataggio storage:", err);
+      }
+    }
+
+    let profileData = Object.assign(
+      {
+        handle: "@tu_player",
+        bio: "Accetto sfide street, anti-ansia e di spesa. Ogni video racconta la verità.",
+        avatar: "https://placehold.co/120x120/1e1b4b/f472b6?text=TU",
+        followers: 128,
+        following: 84,
+        isPrivate: false,
+      },
+      loadJson(STORAGE_KEYS.PROFILE, {})
+    );
+
+    let postsData = loadJson(STORAGE_KEYS.POSTS, INITIAL_POSTS);
+    if (!Array.isArray(postsData) || postsData.length === 0) {
+      postsData = INITIAL_POSTS.slice();
+    }
+
+    let appState = Object.assign(
+      {
+        activeTab: "home",
+        wheelType: "normal", // "normal" | "ranked"
+        mode: "free", // "free" | "paid"
+        spendTier: "tier_1_3",
+        difficulty: "easy", // "easy" | "medium" | "hard"
+        points: 0,
+        lastRankedSpinAt: 0,
+        isDevUnlocked: false,
+        wheelRotation: 0,
+        history: [],
+        seenChallengeKeys: [],
+        spinCounter: 0,
+        currentChallenge: null,
+        challengeClaimed: false,
+      },
+      loadJson(STORAGE_KEYS.STATE, {})
+    );
+    if (!Array.isArray(appState.seenChallengeKeys)) {
+      appState.seenChallengeKeys = [];
+    }
+    if (typeof appState.spinCounter !== "number") {
+      appState.spinCounter = 0;
+    }
+    if (typeof appState.lastRankedSpinAt !== "number") {
+      appState.lastRankedSpinAt = 0;
+    }
+
+    const RANKED_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+    function getRemainingRankedCooldownMs() {
+      const last = Number(appState.lastRankedSpinAt || 0);
+      if (!last) return 0;
+      const elapsed = Date.now() - last;
+      return Math.max(0, RANKED_COOLDOWN_MS - elapsed);
+    }
+
+    function formatRemainingDuration(ms) {
+      const totalSec = Math.max(1, Math.ceil(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${String(hrs).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+    }
+
+    function updateRankedCooldownUI() {
+      const spinBtn = document.getElementById("btnSpinWheel");
+      const hintEl = document.getElementById("rankedCooldownHint");
+      const isRanked = appState.wheelType === "ranked";
+      const remMs = isRanked ? getRemainingRankedCooldownMs() : 0;
+
+      if (spinBtn) {
+        if (isSpinningWheel) {
+          spinBtn.disabled = true;
+          return;
+        }
+        if (isRanked && remMs > 0) {
+          spinBtn.disabled = true;
+          spinBtn.textContent = `⏳ Classificata disponibile tra ${formatRemainingDuration(remMs)}`;
+        } else {
+          spinBtn.disabled = false;
+          spinBtn.textContent = isRanked ? "🏆 Gira Classificata (1 volta / 24h)" : "🎡 Gira la Ruota";
+        }
+      }
+
+      if (hintEl) {
+        if (isRanked) {
+          hintEl.classList.remove("hidden");
+          hintEl.textContent =
+            remMs > 0
+              ? `Hai già girato la Classificata oggi. Prossimo giro tra ${formatRemainingDuration(remMs)}.`
+              : "Modalità Classificata: puoi effettuare 1 giro ogni 24 ore.";
+        } else {
+          hintEl.classList.add("hidden");
+          hintEl.textContent = "";
+        }
+      }
+    }
+
+    let pendingMedia = {
+      type: "none",
+      dataUrl: "",
+      name: "",
+    };
+
+    let isSpinningWheel = false;
+
+    function syncAuthorInputWithProfile() {
+      const authorInput = document.getElementById("postAuthorInput");
+      if (authorInput) {
+        authorInput.value = profileData.handle || "@tu_player";
+      }
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById("wheelHistoryList");
+      if (!listEl) return;
+
+      const history = Array.isArray(appState.history) ? appState.history : [];
+      if (history.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-zinc-500">Nessuna sfida estratta finora.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = history
+        .map(
+          (item) => `
+            <div class="rounded-2xl glass-subpanel p-3 border border-white/10">
+              <div class="flex items-center justify-between gap-2 text-[10px] font-extrabold">
+                <span class="${item.isRare ? "text-amber-300" : "text-fuchsia-300"}">${escapeHtml(item.rarityBadge || "Sfida")}</span>
+                <span class="text-zinc-400">${formatRelativeTime(item.createdAt)}</span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1 line-clamp-2">${escapeHtml(item.title)}</div>
+              <div class="text-[11px] mt-1 flex items-center justify-between">
+                <span class="text-zinc-400">${item.wheelType === "ranked" ? "Classificata" : "Normale"}</span>
+                <span class="${item.wheelType === "ranked" ? "text-amber-300 font-extrabold" : "text-zinc-500"}">
+                  ${item.wheelType === "ranked" ? `+${item.points || 0} PT` : "0 PT"}
+                </span>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function renderChallengeResultCard() {
+      const ch = appState.currentChallenge;
+      const rarityBadge = document.getElementById("resultRarityBadge");
+      const pointsBadge = document.getElementById("resultPointsBadge");
+      const titleEl = document.getElementById("resultTitle");
+      const descEl = document.getElementById("resultDescription");
+      const spendBox = document.getElementById("resultSpendBox");
+      const spendTargetEl = document.getElementById("resultSpendTarget");
+      const antiCheatEl = document.getElementById("resultAntiCheat");
+      const verifyBtn = document.getElementById("btnVerifyRankedChallenge");
+
+      if (!ch) {
+        if (rarityBadge) rarityBadge.textContent = "Pronto al lancio";
+        if (pointsBadge) {
+          pointsBadge.textContent =
+            appState.wheelType === "ranked" ? "Modalità Classificata: punti attivi" : "Modalità Normale: 0 PT";
+        }
+        if (titleEl) titleEl.textContent = "Gira la ruota per estrarre una sfida";
+        if (descEl) descEl.textContent = "Qui comparirà la spiegazione dettagliata di cosa fare senza scorciatoie.";
+        if (spendBox) spendBox.classList.add("hidden");
+        if (antiCheatEl) antiCheatEl.textContent = "Mostra chiaramente l'azione dall'inizio alla fine senza tagli o simulazioni.";
+        if (verifyBtn) verifyBtn.classList.add("hidden");
+        return;
+      }
+
+      if (rarityBadge) rarityBadge.textContent = ch.rarityBadge || "Sfida";
+      if (pointsBadge) {
+        if (ch.wheelType === "ranked") {
+          pointsBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+          pointsBadge.textContent = `Classificata: +${ch.points || 0} PT`;
+        } else {
+          pointsBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-zinc-800 text-zinc-300";
+          pointsBadge.textContent = "Modalità Normale: 0 PT";
+        }
+      }
+
+      if (titleEl) titleEl.textContent = ch.title || "";
+      if (descEl) descEl.textContent = ch.desc || "";
+
+      if (spendBox && spendTargetEl) {
+        if (ch.mode === "paid" && ch.spendTarget) {
+          spendTargetEl.textContent = ch.spendTarget;
+          spendBox.classList.remove("hidden");
+        } else {
+          spendBox.classList.add("hidden");
+        }
+      }
+
+      if (antiCheatEl) {
+        antiCheatEl.textContent = ch.antiCheat || "Mostra la prova completa senza tagli.";
+      }
+
+      if (verifyBtn) {
+        if (ch.wheelType === "ranked") {
+          verifyBtn.classList.remove("hidden");
+          verifyBtn.disabled = Boolean(appState.challengeClaimed);
+          verifyBtn.textContent = appState.challengeClaimed
+            ? `✓ Punti Riscattati (+${ch.points || 0} PT)`
+            : `✅ Completa e Riscatta +${ch.points || 0} PT`;
+        } else {
+          verifyBtn.classList.add("hidden");
+        }
+      }
+    }
+
+    function spinWheel() {
+      if (isSpinningWheel) return;
+
+      if (appState.wheelType === "ranked") {
+        const remMs = getRemainingRankedCooldownMs();
+        if (remMs > 0) {
+          updateRankedCooldownUI();
+          showToast(
+            `La Classificata si può girare 1 volta ogni 24h. Riprova tra ${formatRemainingDuration(remMs)}.`,
+            "⏳"
+          );
+          return;
+        }
+      }
+
+      isSpinningWheel = true;
+
+      const spinBtn = document.getElementById("btnSpinWheel");
+      if (spinBtn) spinBtn.disabled = true;
+
+      const startRot = Number(appState.wheelRotation || 0);
+      const extraAngle = 1440 + Math.floor(Math.random() * 360);
+      const targetRot = startRot + extraAngle;
+      const durationMs = 1350;
+      const startTime = performance.now();
+
+      const nextChallenge = pickChallengeForSpin();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        appState.wheelRotation = startRot + (targetRot - startRot) * eased;
+        drawWheelCanvas();
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          appState.wheelRotation = targetRot % 360;
+          if (appState.wheelType === "ranked") {
+            appState.lastRankedSpinAt = Date.now();
+          }
+          appState.currentChallenge = nextChallenge;
+          appState.challengeClaimed = false;
+          appState.history = [
+            nextChallenge,
+            ...(Array.isArray(appState.history) ? appState.history : []),
+          ].slice(0, 30);
+
+          persistAll();
+          drawWheelCanvas();
+          renderHistory();
+          renderChallengeResultCard();
+          updateRankedCooldownUI();
+
+          isSpinningWheel = false;
+          updateRankedCooldownUI();
+          showToast(
+            nextChallenge.isRare ? `Drop Raro estratto: ${nextChallenge.rarityBadge}!` : "Nuova sfida estratta!",
+            nextChallenge.isRare ? "⚡" : "🎡"
+          );
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function clearPendingMedia() {
+      pendingMedia = { type: "none", dataUrl: "", name: "" };
+      const fileInput = document.getElementById("postMediaFile");
+      const previewBox = document.getElementById("mediaPreviewBox");
+      const previewImg = document.getElementById("mediaPreviewImg");
+      const previewVideo = document.getElementById("mediaPreviewVideo");
+      const previewName = document.getElementById("mediaPreviewName");
+      if (fileInput) fileInput.value = "";
+      if (previewName) previewName.textContent = "";
+      if (previewImg) {
+        previewImg.src = "";
+        previewImg.classList.add("hidden");
+      }
+      if (previewVideo) {
+        previewVideo.src = "";
+        previewVideo.classList.add("hidden");
+      }
+      if (previewBox) previewBox.classList.add("hidden");
+    }
+
+    function handleMediaSelection(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) {
+        clearPendingMedia();
+        return;
+      }
+
+      const isVideo = file.type.startsWith("video/");
+      const isImage = file.type.startsWith("image/");
+      if (!isVideo && !isImage) {
+        showToast("Seleziona un file immagine o video valido.", "⚠️");
+        clearPendingMedia();
+        return;
+      }
+
+      if (file.size > 6 * 1024 * 1024) {
+        showToast("File troppo grande per il salvataggio locale (max 6 MB).", "⚠️");
+        clearPendingMedia();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const resultUrl = typeof reader.result === "string" ? reader.result : "";
+        const detectedType = file.type.startsWith("video/") || /\.(mp4|mov|webm|ogg|m4v)$/i.test(file.name)
+          ? "video"
+          : "image";
+        pendingMedia = {
+          type: detectedType,
+          dataUrl: resultUrl,
+          name: file.name,
+        };
+
+        const previewBox = document.getElementById("mediaPreviewBox");
+        const previewImg = document.getElementById("mediaPreviewImg");
+        const previewVideo = document.getElementById("mediaPreviewVideo");
+        const previewName = document.getElementById("mediaPreviewName");
+
+        if (previewBox) previewBox.classList.remove("hidden");
+        if (previewName) previewName.textContent = file.name;
+
+        if (isVideo && previewVideo && previewImg) {
+          previewImg.classList.add("hidden");
+          previewVideo.src = resultUrl;
+          previewVideo.classList.remove("hidden");
+        } else if (isImage && previewImg && previewVideo) {
+          previewVideo.classList.add("hidden");
+          previewImg.src = resultUrl;
+          previewImg.classList.remove("hidden");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleNewPostSubmit(event) {
+      event.preventDefault();
+      syncAuthorInputWithProfile();
+
+      const titleInput = document.getElementById("postChallengeTitle");
+      const commentInput = document.getElementById("postCommentInput");
+      const challengeTitle = String(titleInput?.value || "").trim() || appState.currentChallenge?.title || "Sfida completata";
+      const comment = String(commentInput?.value || "").trim();
+
+      const activeHandle = profileData.handle || "@tu_player";
+      const isRanked = appState.wheelType === "ranked";
+      const awarded = isRanked && appState.currentChallenge ? Number(appState.currentChallenge.points || 0) : 0;
+
+      const newPost = {
+        id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        author: activeHandle,
+        authorIsPrivate: Boolean(profileData.isPrivate),
+        challengeTitle,
+        comment,
+        mediaType: pendingMedia.type || "none",
+        mediaUrl: pendingMedia.dataUrl || "",
+        createdAt: Date.now(),
+        likes: 0,
+        likedByMe: false,
+        isRanked,
+        pointsAwarded: awarded,
+      };
+
+      postsData = [newPost, ...postsData];
+      persistAll();
+      window.__CLOUD_BRIDGE__?.syncPostToCloud?.(newPost);
+      window.__CLOUD_BRIDGE__?.syncProfileToCloud?.();
+
+      if (titleInput) titleInput.value = "";
+      if (commentInput) commentInput.value = "";
+      clearPendingMedia();
+      renderAllViews();
+      showToast(
+        newPost.mediaType === "video"
+          ? "Reel pubblicato in Tutti i Reels e nel tuo storico profilo!"
+          : "Prova pubblicata nella bacheca!",
+        "🎉"
+      );
+    }
+
+    function persistAll() {
+      saveJson(STORAGE_KEYS.STATE, appState);
+      saveJson(STORAGE_KEYS.POSTS, postsData);
+      saveJson(STORAGE_KEYS.PROFILE, profileData);
+    }
+
+    function showToast(message, icon = "✨") {
+      const banner = document.getElementById("toastBanner");
+      const iconEl = document.getElementById("toastIcon");
+      const textEl = document.getElementById("toastText");
+      if (!banner || !iconEl || !textEl) return;
+      iconEl.textContent = icon;
+      textEl.textContent = message;
+      banner.classList.remove("hidden");
+      banner.classList.add("flex");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatRelativeTime(ts) {
+      const diffSec = Math.max(1, Math.floor((Date.now() - (ts || Date.now())) / 1000));
+      if (diffSec < 60) return `${diffSec}s fa`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m fa`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h fa`;
+      return `${Math.floor(diffHr / 24)}g fa`;
+    }
+
+    function getRankForPoints(pts) {
+      if (pts >= 5000) return "Leggenda Mitica";
+      if (pts >= 2000) return "Maestro delle Sfide";
+      if (pts >= 750) return "Avventuriero";
+      return "Esordiente";
+    }
+
+    function getSpendTierObj(tierId) {
+      return SPEND_TIERS.find((t) => t.id === tierId) || SPEND_TIERS[0];
+    }
+
+    function computeChallengePoints(wheelType, mode, difficulty, spendTierId) {
+      if (wheelType !== "ranked") return 0;
+      const base = BASE_DIFF_POINTS[difficulty] || BASE_DIFF_POINTS.easy;
+      const tierMult = mode === "paid" ? getSpendTierObj(spendTierId).mult : 1.0;
+      return Math.round(base * tierMult);
+    }
+
+    function getDiffDisplayLabel(diff, wheelType, mode, spendTierId) {
+      const names = { easy: "Facile", medium: "Media", hard: "Difficile" };
+      const baseName = names[diff] || "Facile";
+      if (wheelType !== "ranked") return baseName;
+      const pts = computeChallengePoints("ranked", mode, diff, spendTierId);
+      return `${baseName} (+${pts} PT)`;
+    }
+
+    function drawWheelCanvas() {
+      const canvas = document.getElementById("wheelCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.max(220, Math.round(rect.width || 300));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 6;
+
+      const segments = [
+        { label: "Sfida", color: "#ec4899" },
+        { label: "Azione", color: "#8b5cf6" },
+        { label: "Prova", color: "#06b6d4" },
+        { label: "Coraggio", color: "#10b981" },
+        { label: "1% Raro", color: "#f59e0b" },
+        { label: "0.01% Mitico", color: "#f43f5e" },
+      ];
+
+      const arc = (Math.PI * 2) / segments.length;
+      const rotRad = ((appState.wheelRotation || 0) * Math.PI) / 180;
+
+      ctx.translate(cx, cy);
+      ctx.rotate(rotRad);
+
+      segments.forEach((seg, idx) => {
+        const startAngle = idx * arc;
+        const endAngle = startAngle + arc;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(9, 9, 14, 0.7)";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 ${Math.max(11, Math.round(size * 0.042))}px Inter, sans-serif`;
+        ctx.fillText(seg.label, radius - 14, 4);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.17, 0, Math.PI * 2);
+      ctx.fillStyle = "#09090d";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function renderSpendTierButtons() {
+      const container = document.getElementById("spendTierButtons");
+      if (!container) return;
+      container.innerHTML = SPEND_TIERS.map((tier) => {
+        const active = appState.spendTier === tier.id;
+        const extraInfo = appState.wheelType === "ranked" ? ` • x${tier.mult}` : "";
+        return `
+          <button
+            type="button"
+            data-spend-tier="${tier.id}"
+            class="spend-tier-btn py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer ${
+              active
+                ? "bg-amber-400 text-zinc-950 shadow-md"
+                : "glass-subpanel text-zinc-300 hover:bg-white/10"
+            }"
+          >
+            ${tier.label}${extraInfo}
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-spend-tier]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          appState.spendTier = btn.getAttribute("data-spend-tier") || "tier_1_3";
+          persistAll();
+          updateControlsUI();
+        });
+      });
+    }
+
+    function updateControlsUI() {
+      const wheelType = appState.wheelType || "normal";
+      const mode = appState.mode || "free";
+      const diff = appState.difficulty || "easy";
+      const tier = appState.spendTier || "tier_1_3";
+      const isRanked = wheelType === "ranked";
+      const isPaid = mode === "paid";
+
+      const btnNormal = document.getElementById("btnWheelNormal");
+      const btnRanked = document.getElementById("btnWheelRanked");
+      if (btnNormal && btnRanked) {
+        if (!isRanked) {
+          btnNormal.className = "py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-lg shadow-pink-600/20 transition cursor-pointer";
+          btnRanked.className = "py-2.5 px-3 rounded-2xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer";
+        } else {
+          btnRanked.className = "py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 text-zinc-950 shadow-lg shadow-amber-500/20 transition cursor-pointer";
+          btnNormal.className = "py-2.5 px-3 rounded-2xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer";
+        }
+      }
+
+      const btnFree = document.getElementById("btnModeFree");
+      const btnPaid = document.getElementById("btnModePaid");
+      if (btnFree && btnPaid) {
+        if (!isPaid) {
+          btnFree.className = "py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition cursor-pointer";
+          btnPaid.className = "py-2 px-3 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer";
+        } else {
+          btnPaid.className = "py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 transition cursor-pointer";
+          btnFree.className = "py-2 px-3 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer";
+        }
+      }
+
+      const spendBox = document.getElementById("spendTierContainer");
+      if (spendBox) {
+        spendBox.classList.toggle("hidden", !isPaid);
+      }
+      renderSpendTierButtons();
+
+      const diffEasyEl = document.getElementById("diffLabelEasy");
+      const diffMedEl = document.getElementById("diffLabelMedium");
+      const diffHardEl = document.getElementById("diffLabelHard");
+      if (diffEasyEl) diffEasyEl.textContent = getDiffDisplayLabel("easy", wheelType, mode, tier);
+      if (diffMedEl) diffMedEl.textContent = getDiffDisplayLabel("medium", wheelType, mode, tier);
+      if (diffHardEl) diffHardEl.textContent = getDiffDisplayLabel("hard", wheelType, mode, tier);
+
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        const bDiff = btn.getAttribute("data-diff");
+        if (bDiff === diff) {
+          btn.className = "diff-btn py-2 px-2.5 rounded-xl text-xs font-extrabold bg-white/15 text-white border border-white/25 transition cursor-pointer";
+        } else {
+          btn.className = "diff-btn py-2 px-2.5 rounded-xl text-xs font-extrabold glass-subpanel text-zinc-300 hover:bg-white/10 transition cursor-pointer";
+        }
+      });
+
+      const badge = document.getElementById("headerModeBadge");
+      if (badge) {
+        badge.textContent = `${isRanked ? "CLASSIFICATA" : "NORMALE"} • ${isPaid ? `CON SPESA (${getSpendTierObj(tier).label})` : "GRATIS"}`;
+      }
+
+      const hint = document.getElementById("difficultyRuleHint");
+      if (hint) {
+        hint.textContent = isRanked
+          ? "Punti attivi • 1 giro ogni 24 ore"
+          : "Nessun punto in modalità Normale";
+      }
+
+      updateRankedCooldownUI();
+      updateRankUI();
+    }
+
+    function updateRankUI() {
+      const pts = Number(appState.points || 0);
+      const rank = getRankForPoints(pts);
+      const headerPts = document.getElementById("headerPointsValue");
+      const headerRank = document.getElementById("headerRankLabel");
+      const profPts = document.getElementById("profilePointsCount");
+      const profRank = document.getElementById("profileRankBadge");
+
+      if (headerPts) headerPts.textContent = `${pts} PT`;
+      if (headerRank) headerRank.textContent = rank;
+      if (profPts) profPts.textContent = `${pts} PT`;
+      if (profRank) profRank.textContent = rank;
+
+      const devIcon = document.getElementById("devStatusIcon");
+      const devLabel = document.getElementById("devStatusLabel");
+      if (devIcon && devLabel) {
+        if (appState.isDevUnlocked) {
+          devIcon.textContent = "🛡️";
+          devLabel.textContent = "Dev Attivo";
+        } else {
+          devIcon.textContent = "🔒";
+          devLabel.textContent = "Dev Riservato";
+        }
+      }
+    }
+
+    function pickChallengeForSpin() {
+      const roll = Math.random();
+      const wheelType = appState.wheelType || "normal";
+      const mode = appState.mode || "free";
+      const diff = appState.difficulty || "easy";
+      const tierObj = getSpendTierObj(appState.spendTier || "tier_1_3");
+
+      appState.spinCounter = Number(appState.spinCounter || 0) + 1;
+      const spinIdx = appState.spinCounter;
+
+      const seenSet = new Set(
+        [
+          ...(Array.isArray(appState.seenChallengeKeys) ? appState.seenChallengeKeys : []),
+          ...(Array.isArray(appState.history) ? appState.history.map((h) => h.baseKey || h.title) : []),
+          appState.currentChallenge ? (appState.currentChallenge.baseKey || appState.currentChallenge.title) : "",
+        ].filter(Boolean)
+      );
+
+      // Costruisce il pool completo di candidati non ancora visti
+      const allPoolCandidates = [];
+      ["free", "paid"].forEach((mKey) => {
+        ["easy", "medium", "hard"].forEach((dKey) => {
+          (CHALLENGE_BANK[mKey]?.[dKey] || []).forEach((item) => {
+            allPoolCandidates.push({
+              ...item,
+              sourceMode: mKey,
+              sourceDiff: dKey,
+            });
+          });
+        });
+      });
+
+      const pickUniqueTemplate = (preferredList, fallbackList) => {
+        const unusedPreferred = preferredList.filter((c) => !seenSet.has(c.title));
+        if (unusedPreferred.length > 0) {
+          return unusedPreferred[Math.floor(Math.random() * unusedPreferred.length)];
+        }
+        const unusedFallback = fallbackList.filter((c) => !seenSet.has(c.title));
+        if (unusedFallback.length > 0) {
+          return unusedFallback[Math.floor(Math.random() * unusedFallback.length)];
+        }
+        // Se tutte le sfide base sono già state viste, resetta solo la memoria delle sfide base
+        // e garantisce comunque di non ripetere la sfida attuale
+        const currentTitle = appState.currentChallenge?.title || "";
+        const nonCurrent = preferredList.filter((c) => c.title !== currentTitle);
+        if (nonCurrent.length > 0) {
+          appState.seenChallengeKeys = [];
+          return nonCurrent[Math.floor(Math.random() * nonCurrent.length)];
+        }
+        const nonCurrentAny = fallbackList.filter((c) => c.title !== currentTitle);
+        appState.seenChallengeKeys = [];
+        return (nonCurrentAny[0] || fallbackList[0]);
+      };
+
+      const buildUniqueVariant = (rawTitle, rawDesc, rawSpend, rawAntiCheat, extraMeta = {}) => {
+        const variantTags = [
+          `Giro #${spinIdx}`,
+          `Variante #${spinIdx}`,
+          `Edizione #${spinIdx}`,
+          `Sessione #${spinIdx}`,
+          `Prova #${spinIdx}`,
+        ];
+        const tag = variantTags[(spinIdx - 1) % variantTags.length];
+        const uniqueKey = `${rawTitle}__${tag}`;
+        if (!Array.isArray(appState.seenChallengeKeys)) {
+          appState.seenChallengeKeys = [];
+        }
+        appState.seenChallengeKeys.push(uniqueKey);
+        if (appState.seenChallengeKeys.length > 250) {
+          appState.seenChallengeKeys = appState.seenChallengeKeys.slice(-250);
+        }
+
+        return {
+          title: `${rawTitle} [${tag}]`,
+          baseKey: rawTitle,
+          desc: `${rawDesc} (Sfida univoca ${tag}: non riutilizzare prove o azioni già svolte in giri precedenti.)`,
+          spendTarget: rawSpend,
+          antiCheat: rawAntiCheat,
+          ...extraMeta,
+        };
+      };
+
+      // Probabilità 0.01% (0.0001) e 1% (0.01)
+      if (roll < 0.0001) {
+        const rare = RARE_CHALLENGES[1];
+        return buildUniqueVariant(
+          rare.title,
+          rare.desc,
+          mode === "paid" ? `${rare.spendTarget} (Fascia selezionata: ${tierObj.label})` : rare.spendTarget,
+          rare.antiCheat,
+          {
+            rarityBadge: `${rare.rarityName} • ${mode === "paid" ? tierObj.label : "Gratis"}`,
+            points: wheelType === "ranked" ? rare.points : 0,
+            isRare: true,
+            wheelType,
+            mode,
+            difficulty: "hard",
+            spendTier: tierObj.id,
+            createdAt: Date.now(),
+          }
+        );
+      }
+
+      if (roll < 0.0101) {
+        const rare = RARE_CHALLENGES[0];
+        return buildUniqueVariant(
+          rare.title,
+          rare.desc,
+          mode === "paid" ? `${rare.spendTarget} (Fascia selezionata: ${tierObj.label})` : rare.spendTarget,
+          rare.antiCheat,
+          {
+            rarityBadge: `${rare.rarityName} • ${mode === "paid" ? tierObj.label : "Gratis"}`,
+            points: wheelType === "ranked" ? rare.points : 0,
+            isRare: true,
+            wheelType,
+            mode,
+            difficulty: "hard",
+            spendTier: tierObj.id,
+            createdAt: Date.now(),
+          }
+        );
+      }
+
+      const poolByMode = CHALLENGE_BANK[mode] || CHALLENGE_BANK.free;
+      const poolByDiff = poolByMode[diff] || poolByMode.easy || [];
+      const chosen = pickUniqueTemplate(poolByDiff, allPoolCandidates) || {
+        title: "Completa una sfida reale a tua scelta",
+        desc: "Metti alla prova il tuo coraggio con una sfida concreta e documentala.",
+        spendTarget: tierObj.sampleTarget,
+        antiCheat: "Mostra la prova completa senza tagli.",
+      };
+
+      const pts = computeChallengePoints(wheelType, mode, diff, tierObj.id);
+      const diffText = { easy: "Facile", medium: "Media", hard: "Difficile" }[diff] || "Facile";
+
+      return buildUniqueVariant(
+        chosen.title,
+        chosen.desc,
+        mode === "paid" ? `${chosen.spendTarget || tierObj.sampleTarget} — Esempio per ${tierObj.label}: ${tierObj.sampleTarget}` : "",
+        chosen.antiCheat,
+        {
+          rarityBadge: `Standard • ${diffText} • ${mode === "paid" ? tierObj.label : "Gratis"}`,
+          points: pts,
+          isRare: false,
+          wheelType,
+          mode,
+          difficulty: diff,
+          spendTier: tierObj.id,
+          createdAt: Date.now(),
+        }
+      );
+    }
+
+    function renderPostsFeed() {
+      const container = document.getElementById("postsFeedContainer");
+      const countEl = document.getElementById("boardPostsCount");
+      if (!container) return;
+
+      const visiblePosts = postsData.filter(
+        (p) => !p.authorIsPrivate && !(p.author === (profileData.handle || "@tu_player") && profileData.isPrivate)
+      );
+
+      if (countEl) countEl.textContent = `${visiblePosts.length} post`;
+
+      if (visiblePosts.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500">Nessun post pubblico presente al momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = visiblePosts
+        .map((post) => {
+          const mediaHtml =
+            post.mediaType === "video" && post.mediaUrl
+              ? `<video src="${escapeHtml(post.mediaUrl)}" controls playsinline class="w-full max-h-64 rounded-2xl bg-black mt-2.5"></video>`
+              : post.mediaType === "image" && post.mediaUrl
+                ? `<img src="${escapeHtml(post.mediaUrl)}" alt="Prova sfida" class="w-full max-h-64 object-cover rounded-2xl mt-2.5" />`
+                : "";
+
+          const devControlsHtml = appState.isDevUnlocked
+            ? `
+              <div class="mt-2.5 pt-2.5 border-t border-violet-400/20 flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-violet-300 font-bold">🛡️ Controllo Dev</span>
+                <button
+                  type="button"
+                  data-delete-post="${escapeHtml(post.id)}"
+                  class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 font-bold cursor-pointer"
+                >
+                  Elimina post
+                </button>
+              </div>
+            `
+            : "";
+
+          return `
+            <article class="rounded-2xl glass-subpanel p-3.5 border border-white/10">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-fuchsia-300">${escapeHtml(post.author)}</span>
+                <span class="text-[11px] text-zinc-400">${formatRelativeTime(post.createdAt)}</span>
+              </div>
+              <div class="text-xs font-black text-white mt-1">${escapeHtml(post.challengeTitle)}</div>
+              ${post.comment ? `<p class="text-xs text-zinc-300 mt-1 leading-relaxed">${escapeHtml(post.comment)}</p>` : ""}
+              ${mediaHtml}
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  data-like-post="${escapeHtml(post.id)}"
+                  class="px-3 py-1 rounded-xl font-bold ${
+                    post.likedByMe ? "bg-pink-500/25 text-pink-200 border border-pink-400/30" : "bg-white/5 text-zinc-300 hover:bg-white/10"
+                  } cursor-pointer"
+                >
+                  ♥ ${post.likes || 0}
+                </button>
+                ${
+                  post.isRanked && post.pointsAwarded
+                    ? `<span class="text-[11px] font-extrabold text-amber-300">+${post.pointsAwarded} PT</span>`
+                    : `<span class="text-[11px] text-zinc-400">Normale</span>`
+                }
+              </div>
+              ${devControlsHtml}
+            </article>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-like-post]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-like-post");
+          postsData = postsData.map((p) => {
+            if (p.id !== id) return p;
+            const nextLiked = !p.likedByMe;
+            return Object.assign({}, p, {
+              likedByMe: nextLiked,
+              likes: Math.max(0, (p.likes || 0) + (nextLiked ? 1 : -1)),
+            });
+          });
+          persistAll();
+          renderPostsFeed();
+        });
+      });
+
+      container.querySelectorAll("[data-delete-post]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!appState.isDevUnlocked) return;
+          const id = btn.getAttribute("data-delete-post");
+          postsData = postsData.filter((p) => p.id !== id);
+          persistAll();
+          renderAllViews();
+          showToast("Post rimosso in modalità Dev.", "🛡️");
+        });
+      });
+    }
+
+    function renderAllReelsSection() {
+      const feed = document.getElementById("allReelsFeed");
+      if (!feed) return;
+
+      const reels = postsData.filter(
+        (p) =>
+          p.mediaType === "video" &&
+          p.mediaUrl &&
+          !p.authorIsPrivate &&
+          !(p.author === (profileData.handle || "@tu_player") && profileData.isPrivate)
+      );
+
+      if (reels.length === 0) {
+        feed.innerHTML = `
+          <div class="col-span-full rounded-3xl glass-panel p-6 text-center">
+            <p class="text-sm font-extrabold text-white">Nessun Reel video pubblicato al momento</p>
+            <p class="text-xs text-zinc-400 mt-1">Carica un video nella sezione Sfide: apparirà qui in Tutti i Reels e nel tuo storico profilo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = reels
+        .map(
+          (reel) => `
+            <article class="rounded-3xl glass-panel overflow-hidden border border-white/10 flex flex-col">
+              <video src="${escapeHtml(reel.mediaUrl)}" controls playsinline class="w-full h-72 object-cover bg-black"></video>
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-extrabold text-fuchsia-300">${escapeHtml(reel.author)}</span>
+                    <span class="text-zinc-400">${formatRelativeTime(reel.createdAt)}</span>
+                  </div>
+                  <h3 class="text-sm font-black text-white mt-1.5">${escapeHtml(reel.challengeTitle)}</h3>
+                  ${reel.comment ? `<p class="text-xs text-zinc-300 mt-1">${escapeHtml(reel.comment)}</p>` : ""}
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
+                  <span class="text-pink-300 font-bold">♥ ${reel.likes || 0}</span>
+                  ${
+                    reel.isRanked && reel.pointsAwarded
+                      ? `<span class="text-amber-300 font-extrabold">+${reel.pointsAwarded} PT</span>`
+                      : `<span class="text-zinc-400">Reel Normale</span>`
+                  }
+                </div>
+              </div>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function renderProfileSection() {
+      const avatarImg = document.getElementById("profileAvatarImg");
+      const nameEl = document.getElementById("profileDisplayName");
+      const bioEl = document.getElementById("profileBioText");
+      const nameInput = document.getElementById("profileNameInput");
+      const bioInput = document.getElementById("profileBioInput");
+      const postsCountEl = document.getElementById("profilePostsCount");
+      const followersEl = document.getElementById("profileFollowersCount");
+      const followingEl = document.getElementById("profileFollowingCount");
+      const videosGrid = document.getElementById("profileVideosHistory");
+      const privacyBtn = document.getElementById("btnTogglePrivateAccount");
+      const compVisTag = document.getElementById("composerVisibilityTag");
+
+      const activeHandle = profileData.handle || "@tu_player";
+      if (avatarImg) avatarImg.src = profileData.avatar || "https://placehold.co/120x120/1e1b4b/f472b6?text=TU";
+      if (nameEl) nameEl.textContent = activeHandle;
+      if (bioEl) bioEl.textContent = profileData.bio || "";
+      if (nameInput) nameInput.value = activeHandle;
+      if (bioInput) bioInput.value = profileData.bio || "";
+
+      if (privacyBtn) {
+        if (profileData.isPrivate) {
+          privacyBtn.textContent = "🔒 Account Privato (Nascosto agli altri)";
+          privacyBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 transition cursor-pointer";
+        } else {
+          privacyBtn.textContent = "🌐 Account Pubblico (Visibile online)";
+          privacyBtn.className = "px-4 py-2 rounded-xl text-xs font-bold glass-subpanel hover:bg-white/10 text-emerald-300 border border-emerald-400/30 transition cursor-pointer";
+        }
+      }
+
+      if (compVisTag) {
+        compVisTag.textContent = profileData.isPrivate ? "🔒 Privato" : "🌐 Storico Online";
+        compVisTag.className = profileData.isPrivate
+          ? "text-[11px] font-bold text-amber-300"
+          : "text-[11px] font-bold text-emerald-300";
+      }
+
+      syncAuthorInputWithProfile();
+
+      const myPosts = postsData.filter((p) => p.author === activeHandle);
+      const myVideos = myPosts.filter((p) => p.mediaType === "video" && p.mediaUrl);
+
+      if (postsCountEl) postsCountEl.textContent = String(myPosts.length);
+      if (followersEl) followersEl.textContent = String(profileData.followers ?? 128);
+      if (followingEl) followingEl.textContent = String(profileData.following ?? 84);
+
+      updateRankUI();
+
+      if (!videosGrid) return;
+      if (myVideos.length === 0) {
+        videosGrid.innerHTML = `
+          <div class="col-span-full rounded-2xl glass-subpanel p-6 text-center">
+            <p class="text-sm font-bold text-white">Nessun video nel tuo storico</p>
+            <p class="text-xs text-zinc-400 mt-1">Quando pubblichi un video/reel (fino a 6 MB nell'anteprima locale) compare automaticamente qui per ${escapeHtml(activeHandle)} (${profileData.isPrivate ? "privato per te" : "visibile online a tutti"}).</p>
+          </div>
+        `;
+        return;
+      }
+
+      videosGrid.innerHTML = myVideos
+        .map(
+          (vid) => `
+            <div class="rounded-2xl glass-subpanel overflow-hidden border border-white/10">
+              <video src="${escapeHtml(vid.mediaUrl)}" controls playsinline class="w-full h-48 object-cover bg-black"></video>
+              <div class="p-3.5">
+                <div class="text-xs font-extrabold text-white line-clamp-1">${escapeHtml(vid.challengeTitle)}</div>
+                <div class="text-[11px] text-zinc-400 mt-1 flex items-center justify-between">
+                  <span>${profileData.isPrivate ? "🔒 Privato" : "🌐 Pubblico"} • ${formatRelativeTime(vid.createdAt)}</span>
+                  ${vid.pointsAwarded ? `<span class="text-amber-300 font-bold">+${vid.pointsAwarded} PT</span>` : `<span>Video</span>`}
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function renderSearchSection() {
+      const input = document.getElementById("globalSearchInput");
+      const profilesBox = document.getElementById("searchProfilesResults");
+      const challengesBox = document.getElementById("searchChallengesResults");
+      if (!profilesBox || !challengesBox) return;
+
+      const query = String(input?.value || "").trim().toLowerCase();
+      const onlineProfiles = Array.isArray(window.__ONLINE_PROFILES__) ? window.__ONLINE_PROFILES__ : [];
+      const activeHandle = profileData.handle || "@tu_player";
+
+      const publicPosts = postsData.filter(
+        (p) => !p.authorIsPrivate && !(p.author === activeHandle && profileData.isPrivate)
+      );
+
+      const postAuthors = publicPosts.map((p) => ({
+        handle: p.author,
+        name: p.author,
+        bio: `Storico pubblico • Ultima sfida: "${p.challengeTitle}"`,
+        avatar: "https://placehold.co/96x96/18181b/c084fc?text=PL",
+        points: p.pointsAwarded || 0,
+        followers: 95,
+        isPrivate: false,
+      }));
+
+      const myPublicProfileEntry = !profileData.isPrivate
+        ? [
+            {
+              handle: activeHandle,
+              name: activeHandle,
+              bio: profileData.bio || "Profilo pubblico online",
+              avatar: profileData.avatar || "https://placehold.co/96x96/1e1b4b/f472b6?text=TU",
+              points: appState.points || 0,
+              followers: profileData.followers ?? 128,
+              isPrivate: false,
+            },
+          ]
+        : [];
+
+      const mergedProfiles = [...onlineProfiles, ...myPublicProfileEntry, ...COMMUNITY_PROFILES, ...postAuthors];
+      const uniqueMap = new Map();
+      mergedProfiles.forEach((prof) => {
+        if (!prof || !prof.handle) return;
+        const isMe = prof.handle === activeHandle;
+        if (isMe && profileData.isPrivate) return;
+        if (prof.isPrivate) return;
+        if (!uniqueMap.has(prof.handle)) {
+          uniqueMap.set(prof.handle, prof);
+        }
+      });
+
+      const filteredProfiles = Array.from(uniqueMap.values()).filter((prof) => {
+        if (!query) return true;
+        return (
+          String(prof.handle).toLowerCase().includes(query) ||
+          String(prof.bio || "").toLowerCase().includes(query)
+        );
+      });
+
+      profilesBox.innerHTML =
+        filteredProfiles.length > 0
+          ? filteredProfiles
+              .map(
+                (prof) => `
+                  <div class="rounded-2xl glass-subpanel p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <img src="${escapeHtml(prof.avatar || "https://placehold.co/96x96/18181b/c084fc?text=PL")}" alt="${escapeHtml(prof.handle)}" class="w-10 h-10 rounded-xl object-cover shrink-0" />
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(prof.handle)}</div>
+                        <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(prof.bio || "")}</div>
+                      </div>
+                    </div>
+                    <span class="text-[11px] font-extrabold text-amber-300 shrink-0">${prof.points || 0} PT</span>
+                  </div>
+                `
+              )
+              .join("")
+          : `<p class="text-xs text-zinc-500">Nessun profilo pubblico trovato.</p>`;
+
+      const filteredPosts = publicPosts.filter((p) => {
+        if (!query) return true;
+        return (
+          String(p.challengeTitle || "").toLowerCase().includes(query) ||
+          String(p.comment || "").toLowerCase().includes(query) ||
+          String(p.author || "").toLowerCase().includes(query)
+        );
+      });
+
+      challengesBox.innerHTML =
+        filteredPosts.length > 0
+          ? filteredPosts
+              .map(
+                (p) => `
+                  <div class="rounded-2xl glass-subpanel p-3 space-y-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="font-extrabold text-fuchsia-300">${escapeHtml(p.author)}</span>
+                      <span class="text-zinc-400">${formatRelativeTime(p.createdAt)}</span>
+                    </div>
+                    <div class="text-xs font-black text-white">${escapeHtml(p.challengeTitle)}</div>
+                    ${p.comment ? `<p class="text-[11px] text-zinc-300">${escapeHtml(p.comment)}</p>` : ""}
+                  </div>
+                `
+              )
+              .join("")
+          : `<p class="text-xs text-zinc-500">Nessuna sfida trovata.</p>`;
+    }
+
+    function renderAllViews() {
+      renderHistory();
+      renderChallengeResultCard();
+      renderPostsFeed();
+      renderAllReelsSection();
+      renderProfileSection();
+      renderSearchSection();
+      drawWheelCanvas();
+    }
+
+    function setBottomTab(tab) {
+      appState.activeTab = tab || "home";
+      persistAll();
+
+      const sections = {
+        home: document.getElementById("sectionChallenges"),
+        reels: document.getElementById("sectionReels"),
+        profile: document.getElementById("sectionProfile"),
+        search: document.getElementById("sectionSearch"),
+      };
+
+      Object.entries(sections).forEach(([key, el]) => {
+        if (!el) return;
+        el.classList.toggle("hidden", key !== appState.activeTab);
+      });
+
+      document.querySelectorAll(".bottom-tab-btn").forEach((btn) => {
+        const bTab = btn.getAttribute("data-tab");
+        if (bTab === appState.activeTab) {
+          btn.className = "bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-extrabold bg-white/15 text-white flex flex-col items-center gap-0.5 cursor-pointer";
+        } else {
+          btn.className = "bottom-tab-btn py-2 px-2 rounded-2xl text-xs font-bold text-zinc-400 hover:text-white flex flex-col items-center gap-0.5 cursor-pointer";
+        }
+      });
+
+      if (appState.activeTab === "home") {
+        drawWheelCanvas();
+      }
+    }
+
+    function openDevModal() {
+      if (appState.isDevUnlocked) {
+        appState.isDevUnlocked = false;
+        persistAll();
+        updateRankUI();
+        renderPostsFeed();
+        showToast("Modalità Dev disattivata.", "🔒");
+        return;
+      }
+      const modal = document.getElementById("devAuthModal");
+      const errEl = document.getElementById("devAuthError");
+      const inputEl = document.getElementById("devKeyInput");
+      if (errEl) errEl.classList.add("hidden");
+      if (inputEl) inputEl.value = "";
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        inputEl?.focus();
+      }
+    }
+
+    function closeDevModal() {
+      const modal = document.getElementById("devAuthModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function checkUrlDevUnlock() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const keyParam = params.get("dev");
+        if (keyParam && keyParam === DEV_ACCESS_KEY) {
+          appState.isDevUnlocked = true;
+          persistAll();
+          updateRankUI();
+        }
+      } catch (err) {
+        console.warn("Errore lettura parametri URL:", err);
+      }
+    }
+
+    function bindClick(id, handler) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", handler);
+    }
+
+    function initEvents() {
+      document.querySelectorAll(".bottom-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setBottomTab(btn.getAttribute("data-tab") || "home");
+        });
+      });
+
+      bindClick("btnWheelNormal", () => {
+        appState.wheelType = "normal";
+        persistAll();
+        updateControlsUI();
+        renderChallengeResultCard();
+      });
+
+      bindClick("btnWheelRanked", () => {
+        appState.wheelType = "ranked";
+        persistAll();
+        updateControlsUI();
+        renderChallengeResultCard();
+      });
+
+      bindClick("btnModeFree", () => {
+        appState.mode = "free";
+        persistAll();
+        updateControlsUI();
+      });
+
+      bindClick("btnModePaid", () => {
+        appState.mode = "paid";
+        persistAll();
+        updateControlsUI();
+      });
+
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          appState.difficulty = btn.getAttribute("data-diff") || "easy";
+          persistAll();
+          updateControlsUI();
+        });
+      });
+
+      bindClick("btnSpinWheel", spinWheel);
+
+      bindClick("btnClearHistory", () => {
+        appState.history = [];
+        persistAll();
+        renderHistory();
+        showToast("Cronologia svuotata.", "🕘");
+      });
+
+      bindClick("btnCopyChallenge", () => {
+        const ch = appState.currentChallenge;
+        if (!ch) return;
+        const lines = [
+          `🎯 Sfida: ${ch.title}`,
+          ch.desc,
+          ch.mode === "paid" && ch.spendTarget ? `💶 Spesa: ${ch.spendTarget}` : "",
+          ch.wheelType === "ranked" ? `🏆 Punti Classificata: +${ch.points} PT` : "",
+        ].filter(Boolean);
+        const text = lines.join("\n");
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Sfida copiata per WhatsApp!", "📋");
+        } catch (err) {
+          showToast("Impossibile copiare automaticamente.", "⚠️");
+        }
+        document.body.removeChild(ta);
+      });
+
+      bindClick("btnUseChallengeInPost", () => {
+        const ch = appState.currentChallenge;
+        const titleInput = document.getElementById("postChallengeTitle");
+        if (titleInput && ch) {
+          titleInput.value = ch.title;
+        }
+        document.getElementById("postComposerAnchor")?.scrollIntoView({ behavior: "smooth" });
+      });
+
+      bindClick("btnJumpToComposer", () => {
+        document.getElementById("postComposerAnchor")?.scrollIntoView({ behavior: "smooth" });
+      });
+
+      bindClick("btnVerifyRankedChallenge", () => {
+        const ch = appState.currentChallenge;
+        if (!ch || ch.wheelType !== "ranked" || appState.challengeClaimed) return;
+        const pts = Number(ch.points || 0);
+        appState.points = Number(appState.points || 0) + pts;
+        appState.challengeClaimed = true;
+        persistAll();
+        updateRankUI();
+        renderChallengeResultCard();
+        window.__CLOUD_BRIDGE__?.syncProfileToCloud?.();
+        showToast(`+${pts} PT aggiunti alla tua Classificata!`, "🏆");
+      });
+
+      document.getElementById("postMediaFile")?.addEventListener("change", handleMediaSelection);
+      bindClick("btnClearMedia", clearPendingMedia);
+      document.getElementById("newPostForm")?.addEventListener("submit", handleNewPostSubmit);
+
+      bindClick("btnTogglePrivateAccount", () => {
+        profileData.isPrivate = !profileData.isPrivate;
+        const activeHandle = profileData.handle || "@tu_player";
+        postsData = postsData.map((p) =>
+          p.author === activeHandle
+            ? Object.assign({}, p, { authorIsPrivate: profileData.isPrivate })
+            : p
+        );
+        persistAll();
+        window.__CLOUD_BRIDGE__?.syncProfileToCloud?.();
+        renderAllViews();
+        showToast(
+          profileData.isPrivate
+            ? "Account impostato su Privato: il tuo storico non appare agli altri"
+            : "Account impostato su Pubblico: il tuo profilo e storico sono visibili online a tutti",
+          profileData.isPrivate ? "🔒" : "🌐"
+        );
+      });
+
+      bindClick("btnEditProfileToggle", () => {
+        document.getElementById("editProfileForm")?.classList.toggle("hidden");
+      });
+
+      bindClick("btnCancelEditProfile", () => {
+        document.getElementById("editProfileForm")?.classList.add("hidden");
+      });
+
+      bindClick("btnSaveProfile", () => {
+        const nameVal = String(document.getElementById("profileNameInput")?.value || "").trim();
+        const bioVal = String(document.getElementById("profileBioInput")?.value || "").trim();
+        if (nameVal) {
+          profileData.handle = nameVal.startsWith("@") ? nameVal : `@${nameVal}`;
+        }
+        profileData.bio = bioVal;
+        persistAll();
+        syncAuthorInputWithProfile();
+        window.__CLOUD_BRIDGE__?.syncProfileToCloud?.();
+        renderAllViews();
+        document.getElementById("editProfileForm")?.classList.add("hidden");
+        showToast("Profilo aggiornato!", "👤");
+      });
+
+      document.getElementById("globalSearchInput")?.addEventListener("input", renderSearchSection);
+
+      bindClick("btnDevAccess", openDevModal);
+      bindClick("btnCloseDevModal", closeDevModal);
+      bindClick("btnCancelDevAuth", closeDevModal);
+
+      document.getElementById("devAuthForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const keyInput = document.getElementById("devKeyInput");
+        const errEl = document.getElementById("devAuthError");
+        const entered = String(keyInput?.value || "").trim();
+        if (entered === DEV_ACCESS_KEY) {
+          appState.isDevUnlocked = true;
+          persistAll();
+          updateRankUI();
+          renderPostsFeed();
+          closeDevModal();
+          showToast("Accesso Developer sbloccato!", "🛡️");
+        } else if (errEl) {
+          errEl.classList.remove("hidden");
+        }
+      });
+
+      window.addEventListener("resize", drawWheelCanvas);
+      setInterval(updateRankedCooldownUI, 1000);
+    }
+
+    function bootstrapApp() {
+      checkUrlDevUnlock();
+      syncAuthorInputWithProfile();
+      initEvents();
+      updateControlsUI();
+      renderAllViews();
+      setBottomTab(appState.activeTab || "home");
+      window.__CLOUD_BRIDGE__?.initCloudSync?.();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootstrapApp);
+    } else {
+      bootstrapApp();
+    }
+  </script>
+</body>
+</html>
